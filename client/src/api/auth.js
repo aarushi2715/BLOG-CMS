@@ -1,10 +1,17 @@
-
 import api from './axiosInstance';
 
-// Login user
-export const loginUser = (email, password) =>
-    api.post('/auth/login', { email, password });
+export const loginUser = (data) => {
+  return api.post('/auth/login', data);
+};
 
-// Test authentication middleware
-export const testAuth = () =>
-    api.get('/auth/test');
+export const refreshUserSession = () => {
+  return api.post('/auth/refresh');
+};
+
+export const logoutUser = () => {
+  return api.post('/auth/logout');
+};
+
+export const fetchCurrentUser = () => {
+  return api.get('/auth/me');
+};

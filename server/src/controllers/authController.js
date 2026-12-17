@@ -98,6 +98,7 @@ export const login = async (req, res) => {
     console.error('Login error:', error);
 
     return res.status(500).json({
+
       message: 'Server error during login',
     });
   }
@@ -265,6 +266,7 @@ export const getMe = async (req, res) => {
 
     return res.status(200).json({
       user: getSafeUser(user),
+      message: 'current admin'
     });
   } catch (error) {
     console.error('Get current user error:', error);

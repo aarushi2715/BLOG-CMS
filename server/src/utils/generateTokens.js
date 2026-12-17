@@ -7,7 +7,7 @@ export const generateAccessToken = (user) => {
       id: user._id.toString(),
       role: user.role,
     },
-    process.env.JWT_ACCESS_SECRET,
+    process.env.JWT_SECRET,
     {
       expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
     }

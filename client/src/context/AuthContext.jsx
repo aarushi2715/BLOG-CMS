@@ -1,25 +1,104 @@
-import { createContext, useContext, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
-const AuthContext = createContext();
+import api from '../api/axiosInstance';
 
-export function AuthProvider({ children }) {
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
+import {
+  setAccessToken,
+  clearAccessToken,
+  setAuthFailureHandler,
+} from '../api/tokenStore';
 
-  const login = (fakeOrRealToken = 'test-jwt-token') => {
-    localStorage.setItem('token', fakeOrRealToken);
-    setToken(fakeOrRealToken);
+import {
+  loginUser,
+  refreshUserSession,
+  logoutUser,
+} from '../api/auth';
+
+const AuthContext = createContext(null);
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Handle a refresh failure from Axios.
+  useEffect(() => {
+    setAuthFailureHandler(() => {
+      setUser(null);
+      clearAccessToken();
+    });
+
+    return () => {
+      setAuthFailureHandler(null);
+    };
+  }, []);
+
+  // Restore the session when the application starts.
+  useEffect(() => {
+    const restoreSession = async () => {
+      try {
+        const response = await refreshUserSession();
+
+        setAccessToken(response.data.accessToken);
+        setUser(response.data.user);
+      } catch (error) {
+        clearAccessToken();
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    restoreSession();
+  }, []);
+
+  // Login
+  const login = async (credentials) => {
+    const response = await loginUser(credentials);
+
+    setAccessToken(response.data.accessToken);
+    setUser(response.data.user);
+
+    return response.data.user;
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
+  // Logout
+  const logout = async () => {
+    try {
+      await logoutUser();
+    } finally {
+      clearAccessToken();
+      setUser(null);
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ token, isAuthenticated: Boolean(token), login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-}
+};
 
-export const useAuth = () => useContext(AuthContext);
+// Custom hook
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error(
+      'useAuth must be used inside AuthProvider'
+    );
+  }
+
+  return context;
+};
